@@ -4,6 +4,7 @@
 <meta name="robots" content="noindex">
 <title>Een kerstkaart voor jou</title>
 <style>
+[hidden]{display:none!important}
 :root{--bg:#f4f6fb;--fg:#1a2a5c;--card:#fff;--line:#c9d2ea}
 @media (prefers-color-scheme:dark){:root{--bg:#10162b;--fg:#e8ecfa;--card:#1b2342;--line:#34406b}}
 *{box-sizing:border-box}
@@ -18,11 +19,13 @@ button.second{background:transparent;color:var(--fg);border:2px solid var(--line
 small{display:block;opacity:.8;margin-top:10px;line-height:1.4}
 </style></head><body><main>
 <h1>Een kerstkaart voor jou</h1>
+<p id="intro">Vul hieronder de naam in en je krijgt je persoonlijke kerstkaart.</p>
 <label for="naam">Deze kaart is voor:</label>
 <input id="naam" type="text" maxlength="40" autocomplete="off" placeholder="Typ hier de naam">
-<img id="kaart" alt="Je kerstkaart">
-<div><button id="deel" hidden>Stuur via Messenger</button><button id="bewaar" class="second">Bewaar de kaart</button></div>
-<small>Er wordt niets opgeslagen of verstuurd: de kaart wordt alleen op jouw toestel gemaakt.<br>Lukt bewaren niet? Houd je vinger op de kaart en kies &ldquo;Bewaar afbeelding&rdquo;, of open deze pagina in je gewone browser.</small>
+<div><button id="maak">Toon mijn kaart</button></div>
+<img id="kaart" alt="Je kerstkaart" hidden>
+<div id="acties" hidden><button id="deel" hidden>Stuur via Messenger</button><button id="bewaar" class="second">Bewaar de kaart</button></div>
+<small id="tip" hidden>Er wordt niets opgeslagen of verstuurd: de kaart wordt alleen op jouw toestel gemaakt.<br>Lukt bewaren niet? Houd je vinger op de kaart en kies &ldquo;Bewaar afbeelding&rdquo;, of open deze pagina in je gewone browser.</small>
 <canvas id="c" width="1254" height="1254" hidden></canvas>
 </main>
 <script>
@@ -32,7 +35,7 @@ var FONT="data:font/woff2;base64,d09GMgABAAAAAL7EABAAAAABugwAAL5eAAEAAAAAAAAAAAA
 var TEKST=["Dit jaar heb ik ervoor gezorgd dat","ik jou niet, met Kerst mis.","Ik wens jou, jouw dierbaren en","gebaarde dieren, fijne dagen.","Een goed uiteinde en nog een beter begin."];
 var RIJ=[2,3,5,6,7],P=82,B0=627-4.5*P+22;
 var c=document.getElementById('c'),x=c.getContext('2d'),img=document.getElementById('kaart'),inp=document.getElementById('naam');
-var basis=new Image(),sig=new Image(),klaar=false,blob=null;
+var getoond=false,basis=new Image(),sig=new Image(),klaar=false,blob=null;
 function schoon(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9 .,\-']/g,'').replace(/\s+/g,' ').trim()}
 function teken(){
   if(!klaar)return;
@@ -44,11 +47,15 @@ function teken(){
   var n=schoon(inp.value);
   if(n){var s=66;do{x.font=s+'px Caveat';s-=2}while(x.measureText(n).width>wm+60&&s>20);x.fillText(n,x0,B0)}
   x.drawImage(sig,(1254-sig.width)/2,B0+9*P-70.72);
+  if(!getoond)return;
   img.src=c.toDataURL('image/png');
   c.toBlob(function(b){blob=b},'image/png');
 }
 var f=new FontFace('Caveat','url('+FONT+')');
 Promise.all([f.load().then(function(ff){document.fonts.add(ff)}),new Promise(function(r){basis.onload=r;basis.src=BASIS}),new Promise(function(r){sig.onload=r;sig.src=HANDTEKENING})]).then(function(){klaar=true;teken()});
+function toon(){if(!schoon(inp.value)){inp.focus();return}getoond=true;teken();img.hidden=false;document.getElementById('acties').hidden=false;document.getElementById('tip').hidden=false;document.getElementById('maak').textContent='Ververs mijn kaart'}
+document.getElementById('maak').onclick=toon;
+inp.addEventListener('keydown',function(e){if(e.key==='Enter')toon()});
 inp.addEventListener('input',teken);
 function bestand(){var n=schoon(inp.value).replace(/ /g,'-')||'kaart';return new File([blob],'kerstkaart-'+n+'.png',{type:'image/png'})}
 document.getElementById('bewaar').onclick=function(){if(!blob)return;var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=bestand().name;document.body.appendChild(a);a.click();a.remove()};
